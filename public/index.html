@@ -7,12 +7,76 @@
     <style>
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
+        :root {
+            --bg: #fff;
+            --text: #111;
+            --text-secondary: #333;
+            --text-muted: #888;
+            --text-hint: #bbb;
+            --text-model: #aaa;
+            --surface: #f7f7f7;
+            --surface-input: #fafafa;
+            --surface-input-focus: #fff;
+            --border: #ddd;
+            --border-surface: #ebebeb;
+            --divider: #f0f0f0;
+            --dot-off: #d1d5db;
+            --dot-on-shadow: #dcfce7;
+            --code-bg: #f0f0f0;
+            --code-text: #555;
+            --btn-primary: #111;
+            --btn-primary-text: #fff;
+            --btn-primary-hover: #333;
+            --btn-disable-bg: #fee2e2;
+            --btn-disable-text: #dc2626;
+            --btn-disable-hover: #fecaca;
+            --theme-btn: #e5e5e5;
+            --theme-btn-hover: #d0d0d0;
+            --theme-btn-text: #555;
+        }
+
+        [data-theme="dark"] {
+            --bg: #111;
+            --text: #f0f0f0;
+            --text-secondary: #ccc;
+            --text-muted: #666;
+            --text-hint: #4a4a4a;
+            --text-model: #555;
+            --surface: #1c1c1c;
+            --surface-input: #181818;
+            --surface-input-focus: #1e1e1e;
+            --border: #2e2e2e;
+            --border-surface: #252525;
+            --divider: #1e1e1e;
+            --dot-off: #3f3f3f;
+            --dot-on-shadow: #052e16;
+            --code-bg: #1e1e1e;
+            --code-text: #888;
+            --btn-primary: #e8e8e8;
+            --btn-primary-text: #111;
+            --btn-primary-hover: #d0d0d0;
+            --btn-disable-bg: #2d1212;
+            --btn-disable-text: #f87171;
+            --btn-disable-hover: #3b1414;
+            --theme-btn: #252525;
+            --theme-btn-hover: #2e2e2e;
+            --theme-btn-text: #888;
+        }
+
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-            background: #fff;
-            color: #111;
+            background: var(--bg);
+            color: var(--text);
             padding: 28px 32px;
             user-select: none;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        .header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            margin-bottom: 24px;
         }
 
         h1 {
@@ -23,20 +87,38 @@
 
         .subtitle {
             font-size: 12px;
-            color: #999;
+            color: var(--text-muted);
             margin-top: 3px;
-            margin-bottom: 24px;
         }
+
+        .theme-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            background: var(--theme-btn);
+            color: var(--theme-btn-text);
+            font-size: 14px;
+            flex-shrink: 0;
+            transition: background 0.15s;
+            margin-top: -2px;
+        }
+
+        .theme-btn:hover { background: var(--theme-btn-hover); }
 
         .status-row {
             display: flex;
             align-items: center;
             justify-content: space-between;
             padding: 14px 16px;
-            background: #f7f7f7;
+            background: var(--surface);
             border-radius: 8px;
             margin-bottom: 24px;
-            border: 1px solid #ebebeb;
+            border: 1px solid var(--border-surface);
         }
 
         .status-info {
@@ -51,20 +133,20 @@
             border-radius: 50%;
             flex-shrink: 0;
             transition: background 0.2s, box-shadow 0.2s;
-            background: #d1d5db;
+            background: var(--dot-off);
         }
 
-        .dot.on { background: #22c55e; box-shadow: 0 0 0 3px #dcfce7; }
+        .dot.on { background: #22c55e; box-shadow: 0 0 0 3px var(--dot-on-shadow); }
 
         .status-label {
             font-size: 13px;
             font-weight: 500;
-            color: #333;
+            color: var(--text-secondary);
         }
 
         .status-model {
             font-size: 11px;
-            color: #aaa;
+            color: var(--text-model);
             margin-top: 2px;
             font-family: 'SF Mono', 'Fira Code', monospace;
         }
@@ -80,10 +162,10 @@
             letter-spacing: 0.2px;
         }
 
-        .toggle-btn.enable        { background: #111; color: #fff; }
-        .toggle-btn.enable:hover  { background: #333; }
-        .toggle-btn.disable       { background: #fee2e2; color: #dc2626; }
-        .toggle-btn.disable:hover { background: #fecaca; }
+        .toggle-btn.enable        { background: var(--btn-primary); color: var(--btn-primary-text); }
+        .toggle-btn.enable:hover  { background: var(--btn-primary-hover); }
+        .toggle-btn.disable       { background: var(--btn-disable-bg); color: var(--btn-disable-text); }
+        .toggle-btn.disable:hover { background: var(--btn-disable-hover); }
 
         .field { margin-bottom: 18px; }
 
@@ -91,7 +173,7 @@
             display: block;
             font-size: 11px;
             font-weight: 600;
-            color: #888;
+            color: var(--text-muted);
             margin-bottom: 6px;
             text-transform: uppercase;
             letter-spacing: 0.6px;
@@ -105,23 +187,23 @@
             padding: 8px 11px;
             font-size: 13px;
             font-family: 'SF Mono', 'Fira Code', monospace;
-            border: 1px solid #ddd;
+            border: 1px solid var(--border);
             border-radius: 6px;
-            background: #fafafa;
-            color: #111;
+            background: var(--surface-input);
+            color: var(--text);
             outline: none;
-            transition: border-color 0.15s;
+            transition: border-color 0.15s, background 0.15s;
             user-select: text;
         }
 
-        input:focus { border-color: #111; background: #fff; }
+        input:focus { border-color: var(--text); background: var(--surface-input-focus); }
 
         .save-btn {
             padding: 8px 14px;
             font-size: 12px;
             font-weight: 600;
-            background: #111;
-            color: #fff;
+            background: var(--btn-primary);
+            color: var(--btn-primary-text);
             border: none;
             border-radius: 6px;
             cursor: pointer;
@@ -129,26 +211,26 @@
             white-space: nowrap;
         }
 
-        .save-btn:hover { background: #333; }
+        .save-btn:hover { background: var(--btn-primary-hover); }
 
         .hint {
             font-size: 11px;
-            color: #bbb;
+            color: var(--text-hint);
             margin-top: 6px;
             line-height: 1.6;
         }
 
         .hint code {
             font-family: 'SF Mono', 'Fira Code', monospace;
-            background: #f0f0f0;
+            background: var(--code-bg);
             padding: 1px 4px;
             border-radius: 3px;
-            color: #555;
+            color: var(--code-text);
         }
 
         .divider {
             border: none;
-            border-top: 1px solid #f0f0f0;
+            border-top: 1px solid var(--divider);
             margin: 20px 0;
         }
 
@@ -168,13 +250,18 @@
         }
 
         .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-        .toast.success { background: #111; color: #fff; }
+        .toast.success { background: var(--btn-primary); color: var(--btn-primary-text); }
         .toast.error   { background: #dc2626; color: #fff; }
     </style>
 </head>
 <body>
-    <h1>Model Switcher</h1>
-    <p class="subtitle">Redireciona o Claude Code para o OpenRouter</p>
+    <div class="header">
+        <div>
+            <h1>Model Switcher</h1>
+            <p class="subtitle">Redireciona o Claude Code para o OpenRouter</p>
+        </div>
+        <button class="theme-btn" id="themeBtn" onclick="toggleTheme()" title="Alternar tema">☀️</button>
+    </div>
 
     <div class="status-row">
         <div class="status-info">
@@ -214,6 +301,33 @@
         const { ipcRenderer } = require('electron');
         let isEnabled = false;
 
+        // --- Theme ---
+        const THEME_KEY = 'model-switcher-theme';
+
+        function getSystemTheme() {
+            return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+
+        function applyTheme(theme) {
+            document.documentElement.setAttribute('data-theme', theme);
+            document.getElementById('themeBtn').textContent = theme === 'dark' ? '☀️' : '🌙';
+        }
+
+        function toggleTheme() {
+            const current = document.documentElement.getAttribute('data-theme');
+            const next = current === 'dark' ? 'light' : 'dark';
+            localStorage.setItem(THEME_KEY, next);
+            applyTheme(next);
+        }
+
+        const savedTheme = localStorage.getItem(THEME_KEY) || getSystemTheme();
+        applyTheme(savedTheme);
+
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
+            if (!localStorage.getItem(THEME_KEY)) applyTheme(e.matches ? 'dark' : 'light');
+        });
+
+        // --- App ---
         async function fetchStatus() {
             const data = await ipcRenderer.invoke('get-status');
             isEnabled = data.enabled;
@@ -245,6 +359,7 @@
             const data = await ipcRenderer.invoke('toggle-status');
             if (!data.success) return showToast(data.error, 'error');
             showToast(data.message, 'success');
+            new Notification('Model Switcher', { body: data.message, silent: true });
             fetchStatus();
         }
 

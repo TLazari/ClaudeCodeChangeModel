@@ -1,10 +1,15 @@
-const { app, BrowserWindow, ipcMain } = require('electron');
+const { app, BrowserWindow, ipcMain, Tray, Menu, globalShortcut, nativeImage, Notification } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
 
 const SETTINGS_PATH = path.join(os.homedir(), '.claude', 'settings.json');
 const CONFIG_PATH = path.join(__dirname, 'openrouter-config.json');
+
+let win = null;
+let tray = null;
+
+// --- Settings helpers ---
 
 function loadSettings() {
   const claudeDir = path.dirname(SETTINGS_PATH);
@@ -39,7 +44,7 @@ function isOpenRouterEnabled(settings) {
 function enableOpenRouter() {
   const settings = loadSettings();
   const config = loadConfig();
-  
+
   if (!config.token) {
     throw new Error('Token do OpenRouter não configurado. Salve-o primeiro!');
   }
@@ -74,35 +79,138 @@ function disableOpenRouter() {
   saveSettings(settings);
 }
 
+// --- Tray ---
+
+function makeTrayIcon(enabled) {
+  const size = 16;
+  const buf = Buffer.alloc(size * size * 4);
+  const [r, g, b] = enabled ? [34, 197, 94] : [120, 120, 120];
+  for (let i = 0; i < size * size; i++) {
+    buf[i * 4]     = r;
+    buf[i * 4 + 1] = g;
+    buf[i * 4 + 2] = b;
+    buf[i * 4 + 3] = 255;
+  }
+  return nativeImage.createFromBuffer(buf, { width: size, height: size });
+}
+
+function updateTray() {
+  if (!tray) return;
+  const enabled = isOpenRouterEnabled(loadSettings());
+  tray.setImage(makeTrayIcon(enabled));
+  tray.setToolTip(enabled ? 'Model Switcher — OpenRouter ativo' : 'Model Switcher — Anthropic');
+
+  const menu = Menu.buildFromTemplate([
+    { label: 'Abrir', click: showWindow },
+    { label: enabled ? 'Desativar OpenRouter' : 'Ativar OpenRouter', click: performToggle },
+    { type: 'separator' },
+    { label: 'Sair', click: () => { app.isQuitting = true; app.quit(); } },
+  ]);
+  tray.setContextMenu(menu);
+}
+
+function createTray() {
+  const enabled = isOpenRouterEnabled(loadSettings());
+  tray = new Tray(makeTrayIcon(enabled));
+  tray.on('double-click', showWindow);
+  updateTray();
+}
+
+function showWindow() {
+  if (!win) return;
+  win.show();
+  win.focus();
+}
+
+// --- Toggle (usado pelo atalho global e pelo menu da bandeja) ---
+
+function performToggle() {
+  const settings = loadSettings();
+  let message;
+
+  if (isOpenRouterEnabled(settings)) {
+    disableOpenRouter();
+    message = 'Voltou para Anthropic. Reinicie o Claude.';
+  } else {
+    try {
+      enableOpenRouter();
+      message = 'OpenRouter ativado. Reinicie o Claude.';
+    } catch (e) {
+      message = e.message;
+    }
+  }
+
+  new Notification({ title: 'Model Switcher', body: message, silent: true }).show();
+  updateTray();
+
+  // Atualiza a UI se a janela estiver visível
+  if (win && win.isVisible()) {
+    win.webContents.send('status-changed');
+  }
+}
+
+// --- Window ---
+
 function createWindow() {
-  const win = new BrowserWindow({
-    width: 650,
-    height: 600,
+  win = new BrowserWindow({
+    width: 520,
+    height: 480,
+    resizable: false,
     webPreferences: {
       nodeIntegration: true,
-      contextIsolation: false, // For a quick local tool, this is fastest
+      contextIsolation: false,
     },
     autoHideMenuBar: true,
-    title: 'Claude Model Switcher'
+    title: 'Claude Model Switcher',
   });
 
   win.loadFile(path.join(__dirname, 'public', 'index.html'));
+
+  win.webContents.on('did-finish-load', () => {
+    win.webContents.executeJavaScript('document.documentElement.scrollHeight')
+      .then(h => win.setContentSize(520, h));
+  });
+
+  win.on('minimize', () => win.hide());
+
+  win.on('close', (e) => {
+    if (!app.isQuitting) {
+      e.preventDefault();
+      win.hide();
+    }
+  });
 }
 
-app.whenReady().then(createWindow);
+// --- App lifecycle ---
 
-app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') app.quit();
+app.whenReady().then(() => {
+  if (process.platform === 'win32') {
+    app.setAppUserModelId('com.claudechangemodel.app');
+  }
+
+  createWindow();
+  createTray();
+
+  globalShortcut.register('Ctrl+Shift+M', performToggle);
 });
 
-// IPC Handlers
+app.on('before-quit', () => {
+  app.isQuitting = true;
+});
+
+app.on('will-quit', () => {
+  globalShortcut.unregisterAll();
+});
+
+// --- IPC Handlers ---
+
 ipcMain.handle('get-status', () => {
   const settings = loadSettings();
   const config = loadConfig();
   return {
     enabled: isOpenRouterEnabled(settings),
     currentModel: (settings.env && settings.env.ANTHROPIC_MODEL) ? settings.env.ANTHROPIC_MODEL : null,
-    config: config
+    config,
   };
 });
 
@@ -110,10 +218,12 @@ ipcMain.handle('toggle-status', () => {
   const settings = loadSettings();
   if (isOpenRouterEnabled(settings)) {
     disableOpenRouter();
+    updateTray();
     return { success: true, message: 'OpenRouter desabilitado. Reinicie o Claude.' };
   } else {
     try {
       enableOpenRouter();
+      updateTray();
       return { success: true, message: 'OpenRouter habilitado com sucesso. Reinicie o Claude.' };
     } catch (e) {
       return { success: false, error: e.message };
@@ -126,10 +236,10 @@ ipcMain.handle('save-token', (event, token) => {
   const config = loadConfig();
   config.token = token.trim();
   saveConfig(config);
-  
+
   const settings = loadSettings();
   if (isOpenRouterEnabled(settings)) enableOpenRouter();
-  
+
   return { success: true, message: 'Token salvo com sucesso!' };
 });
 
@@ -138,9 +248,9 @@ ipcMain.handle('save-model', (event, model) => {
   const config = loadConfig();
   config.model = model.trim();
   saveConfig(config);
-  
+
   const settings = loadSettings();
   if (isOpenRouterEnabled(settings)) enableOpenRouter();
-  
+
   return { success: true, message: 'Modelo salvo com sucesso!' };
 });

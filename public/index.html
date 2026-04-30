@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Model Switcher</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #fff;
+            color: #111;
+            padding: 28px 32px;
+            user-select: none;
+        }
+
+        h1 {
+            font-size: 16px;
+            font-weight: 600;
+            letter-spacing: -0.2px;
+        }
+
+        .subtitle {
+            font-size: 12px;
+            color: #999;
+            margin-top: 3px;
+            margin-bottom: 24px;
+        }
+
+        .status-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 16px;
+            background: #f7f7f7;
+            border-radius: 8px;
+            margin-bottom: 24px;
+            border: 1px solid #ebebeb;
+        }
+
+        .status-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            transition: background 0.2s, box-shadow 0.2s;
+            background: #d1d5db;
+        }
+
+        .dot.on { background: #22c55e; box-shadow: 0 0 0 3px #dcfce7; }
+
+        .status-label {
+            font-size: 13px;
+            font-weight: 500;
+            color: #333;
+        }
+
+        .status-model {
+            font-size: 11px;
+            color: #aaa;
+            margin-top: 2px;
+            font-family: 'SF Mono', 'Fira Code', monospace;
+        }
+
+        .toggle-btn {
+            font-size: 12px;
+            font-weight: 600;
+            padding: 6px 14px;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            transition: background 0.15s;
+            letter-spacing: 0.2px;
+        }
+
+        .toggle-btn.enable        { background: #111; color: #fff; }
+        .toggle-btn.enable:hover  { background: #333; }
+        .toggle-btn.disable       { background: #fee2e2; color: #dc2626; }
+        .toggle-btn.disable:hover { background: #fecaca; }
+
+        .field { margin-bottom: 18px; }
+
+        .field label {
+            display: block;
+            font-size: 11px;
+            font-weight: 600;
+            color: #888;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+        }
+
+        .field-row { display: flex; gap: 8px; }
+
+        input[type="text"],
+        input[type="password"] {
+            flex: 1;
+            padding: 8px 11px;
+            font-size: 13px;
+            font-family: 'SF Mono', 'Fira Code', monospace;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            background: #fafafa;
+            color: #111;
+            outline: none;
+            transition: border-color 0.15s;
+            user-select: text;
+        }
+
+        input:focus { border-color: #111; background: #fff; }
+
+        .save-btn {
+            padding: 8px 14px;
+            font-size: 12px;
+            font-weight: 600;
+            background: #111;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.15s;
+            white-space: nowrap;
+        }
+
+        .save-btn:hover { background: #333; }
+
+        .hint {
+            font-size: 11px;
+            color: #bbb;
+            margin-top: 6px;
+            line-height: 1.6;
+        }
+
+        .hint code {
+            font-family: 'SF Mono', 'Fira Code', monospace;
+            background: #f0f0f0;
+            padding: 1px 4px;
+            border-radius: 3px;
+            color: #555;
+        }
+
+        .divider {
+            border: none;
+            border-top: 1px solid #f0f0f0;
+            margin: 20px 0;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(6px);
+            padding: 9px 18px;
+            border-radius: 7px;
+            font-size: 12px;
+            font-weight: 500;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s, transform 0.2s;
+            white-space: nowrap;
+        }
+
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+        .toast.success { background: #111; color: #fff; }
+        .toast.error   { background: #dc2626; color: #fff; }
+    </style>
+</head>
+<body>
+    <h1>Model Switcher</h1>
+    <p class="subtitle">Redireciona o Claude Code para o OpenRouter</p>
+
+    <div class="status-row">
+        <div class="status-info">
+            <div class="dot" id="dot"></div>
+            <div>
+                <div class="status-label" id="statusLabel">Carregando...</div>
+                <div class="status-model" id="statusModel"></div>
+            </div>
+        </div>
+        <button class="toggle-btn enable" id="toggleBtn" onclick="toggleStatus()">...</button>
+    </div>
+
+    <div class="field">
+        <label>Token OpenRouter</label>
+        <div class="field-row">
+            <input type="password" id="tokenInput" placeholder="sk-or-v1-...">
+            <button class="save-btn" onclick="saveToken()">Salvar</button>
+        </div>
+    </div>
+
+    <hr class="divider">
+
+    <div class="field">
+        <label>Modelo</label>
+        <div class="field-row">
+            <input type="text" id="modelInput" placeholder="openrouter/free">
+            <button class="save-btn" onclick="saveModel()">Salvar</button>
+        </div>
+        <p class="hint">
+            Gratuitos: <code>google/gemini-2.5-pro-preview:free</code> &nbsp;·&nbsp; <code>deepseek/deepseek-chat-v3-0324:free</code>
+        </p>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        const { ipcRenderer } = require('electron');
+        let isEnabled = false;
+
+        async function fetchStatus() {
+            const data = await ipcRenderer.invoke('get-status');
+            isEnabled = data.enabled;
+
+            const dot   = document.getElementById('dot');
+            const label = document.getElementById('statusLabel');
+            const model = document.getElementById('statusModel');
+            const btn   = document.getElementById('toggleBtn');
+
+            if (isEnabled) {
+                dot.className = 'dot on';
+                label.textContent = 'OpenRouter ativo';
+                model.textContent = data.currentModel || '';
+                btn.textContent = 'Desativar';
+                btn.className = 'toggle-btn disable';
+            } else {
+                dot.className = 'dot';
+                label.textContent = 'Usando Anthropic';
+                model.textContent = '';
+                btn.textContent = 'Ativar';
+                btn.className = 'toggle-btn enable';
+            }
+
+            document.getElementById('tokenInput').value = data.config.token || '';
+            document.getElementById('modelInput').value = data.config.model || '';
+        }
+
+        async function toggleStatus() {
+            const data = await ipcRenderer.invoke('toggle-status');
+            if (!data.success) return showToast(data.error, 'error');
+            showToast(data.message, 'success');
+            fetchStatus();
+        }
+
+        async function saveToken() {
+            const token = document.getElementById('tokenInput').value;
+            const data = await ipcRenderer.invoke('save-token', token);
+            if (!data.success) return showToast(data.error, 'error');
+            showToast(data.message, 'success');
+            fetchStatus();
+        }
+
+        async function saveModel() {
+            const model = document.getElementById('modelInput').value;
+            const data = await ipcRenderer.invoke('save-model', model);
+            if (!data.success) return showToast(data.error, 'error');
+            showToast(data.message, 'success');
+            fetchStatus();
+        }
+
+        let toastTimer;
+        function showToast(msg, type) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.className = `toast ${type} show`;
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
+        }
+
+        fetchStatus();
+    </script>
+</body>
+</html>

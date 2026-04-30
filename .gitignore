@@ -1,0 +1,4 @@
+node_modules/
+openrouter-config.json
+dist/
+out/

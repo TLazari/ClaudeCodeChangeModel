@@ -1,0 +1,15 @@
+{
+  "name": "claudechangemodel",
+  "version": "1.0.0",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "keywords": ["claude", "openrouter", "claude-code"],
+  "author": "Thiago Lazari",
+  "license": "ISC",
+  "description": "Tool to switch Claude Code between Anthropic and OpenRouter models",
+  "devDependencies": {
+    "electron": "^41.3.0"
+  }
+}

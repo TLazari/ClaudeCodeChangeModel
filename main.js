@@ -156,6 +156,7 @@ function createWindow() {
     width: 520,
     height: 480,
     resizable: false,
+    icon: nativeImage.createFromPath(path.join(__dirname, 'icon.svg')),
     webPreferences: {
       nodeIntegration: true,
       contextIsolation: false,
